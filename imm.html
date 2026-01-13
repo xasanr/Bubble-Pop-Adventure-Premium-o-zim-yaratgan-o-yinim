@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble Pop Adventure Premium</title>
+<style>
+body{
+  margin:0;
+  background:linear-gradient(to bottom,#87CEFA,#00BFFF);
+  font-family:Arial, sans-serif;
+  overflow:hidden;
+  text-align:center;
+}
+h1{
+  color:#fff;
+  text-shadow:0 0 10px #000;
+  margin:10px 0;
+}
+canvas{
+  display:block;
+  margin:auto;
+  border-radius:20px;
+  background:rgba(255,255,255,0.05);
+  box-shadow:0 0 30px #00ffff inset;
+}
+.score{
+  font-size:22px;
+  color:#fff;
+  margin:6px;
+  text-shadow:0 0 5px #000;
+}
+.controls{ margin-top:10px; }
+.btn{
+  width:60px; height:60px;
+  margin:4px;
+  font-size:24px;
+  border-radius:15px;
+  border:none;
+  background:#fff;
+  color:#00BFFF;
+  font-weight:bold;
+  box-shadow:0 0 10px #000;
+  transition:0.1s;
+}
+.btn:active{ background:#f0f0f0; transform:scale(0.95);}
+</style>
+</head>
+<body>
+<h1>Bubble Pop Adventure</h1>
+<canvas id="game" width="400" height="500"></canvas>
+<div class="score" id="score">Score: 0</div>
+<div class="controls">
+  <button class="btn" onclick="moveLeft()">←</button>
+  <button class="btn" onclick="moveRight()">→</button>
+</div>
+
+<script>
+var canvas=document.getElementById("game");
+var ctx=canvas.getContext("2d");
+
+// Player
+var player={x:180,y:450,width:40,height:40,color:"#FF6347",glow:0};
+var speed=20;
+
+// Score
+var score=0;
+var scoreEl=document.getElementById("score");
+
+// Bubbles
+var bubbles=[];
+var bubbleCount=7;
+var colors=["#FFD700","#FF69B4","#00FA9A","#1E90FF","#FF4500"];
+for(var i=0;i<bubbleCount;i++){
+  bubbles.push({
+    x:Math.random()*360,
+    y:Math.random()*400,
+    radius:15+Math.random()*15,
+    color:colors[Math.floor(Math.random()*colors.length)],
+    speed:1+Math.random()*2,
+    dx:Math.random()*2-1,
+    dy:Math.random()*2-1
+  });
+}
+
+// Bonus bubbles
+var bonusBubbles=[];
+
+// Draw player
+function drawPlayer(){
+  ctx.shadowBlur=player.glow;
+  ctx.shadowColor="#FF4500";
+  ctx.fillStyle=player.color;
+  ctx.fillRect(player.x,player.y,player.width,player.height);
+  ctx.shadowBlur=0;
+}
+
+// Draw bubbles
+function drawBubbles(){
+  for(var i=0;i<bubbles.length;i++){
+    var b=bubbles[i];
+    ctx.beginPath();
+    ctx.arc(b.x,b.y,b.radius,0,Math.PI*2);
+    ctx.fillStyle=b.color;
+    ctx.fill();
+    ctx.strokeStyle="#fff";
+    ctx.stroke();
+    ctx.closePath();
+  }
+}
+
+// Draw bonus bubbles
+function drawBonus(){
+  for(var i=0;i<bonusBubbles.length;i++){
+    var b=bonusBubbles[i];
+    ctx.beginPath();
+    ctx.arc(b.x,b.y,b.radius,0,Math.PI*2);
+    ctx.fillStyle=b.color;
+    ctx.fill();
+    ctx.strokeStyle="#fff";
+    ctx.lineWidth=2;
+    ctx.stroke();
+    ctx.closePath();
+  }
+}
+
+// Move player
+function moveLeft(){ player.x-=speed; if(player.x<0) player.x=0; }
+function moveRight(){ player.x+=speed; if(player.x>canvas.width-player.width) player.x=canvas.width-player.width; }
+
+// Keyboard
+document.onkeydown=function(e){
+  e=e||window.event;
+  if(e.keyCode==37) moveLeft();
+  if(e.keyCode==39) moveRight();
+};
+
+// Collision
+function checkCollision(){
+  // Normal bubbles
+  for(var i=0;i<bubbles.length;i++){
+    var b=bubbles[i];
+    var dx=(b.x-player.x-player.width/2);
+    var dy=(b.y-player.y-player.height/2);
+    var distance=Math.sqrt(dx*dx+dy*dy);
+    if(distance<b.radius+player.width/2){
+      score++;
+      scoreEl.innerHTML="Score: "+score;
+      player.glow=15;
+      // Bubble reset
+      b.x=Math.random()*360;
+      b.y=-b.radius;
+      b.color=colors[Math.floor(Math.random()*colors.length)];
+    }
+  }
+  // Bonus bubbles
+  for(var i=bonusBubbles.length-1;i>=0;i--){
+    var b=bonusBubbles[i];
+    var dx=(b.x-player.x-player.width/2);
+    var dy=(b.y-player.y-player.height/2);
+    var distance=Math.sqrt(dx*dx+dy*dy);
+    if(distance<b.radius+player.width/2){
+      score+=5;
+      scoreEl.innerHTML="Score: "+score;
+      player.glow=30;
+      bonusBubbles.splice(i,1); // remove bonus
+      createConfetti(player.x+player.width/2,player.y+player.height/2);
+    }
+  }
+}
+
+
+// Confetti effect
+var confetti=[];
+function createConfetti(x,y){
+  for(var i=0;i<20;i++){
+    confetti.push({
+      x:x,
+      y:y,
+      dx:(Math.random()-0.5)*4,
+      dy:(Math.random()-2)*4,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      life:30+Math.random()*30
+    });
+  }
+}
+
+function drawConfetti(){
+  for(var i=confetti.length-1;i>=0;i--){
+    var c=confetti[i];
+    ctx.fillStyle=c.color;
+    ctx.fillRect(c.x,c.y,4,4);
+    c.x+=c.dx; c.y+=c.dy; c.life--;
+    if(c.life<=0) confetti.splice(i,1);
+  }
+}
+
+// Create bonus randomly
+function maybeCreateBonus(){
+  if(Math.random()<0.01){
+    bonusBubbles.push({
+      x:Math.random()*360,
+      y:-20,
+      radius:20,
+      color:"#FF00FF",
+      speed:2+Math.random()*2
+    });
+  }
+}
+
+// Animate
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Move bubbles
+  for(var i=0;i<bubbles.length;i++){
+    var b=bubbles[i];
+    b.y+=b.speed;
+    b.x+=b.dx;
+    if(b.y>canvas.height+b.radius) { b.y=-b.radius; b.x=Math.random()*360; b.color=colors[Math.floor(Math.random()*colors.length)]; }
+    if(b.x<0||b.x>canvas.width) b.dx*=-1;
+  }
+  // Move bonus
+  for(var i=0;i<bonusBubbles.length;i++){
+    bonusBubbles[i].y+=bonusBubbles[i].speed;
+  }
+  checkCollision();
+  drawBubbles();
+  drawBonus();
+  drawPlayer();
+  drawConfetti();
+  maybeCreateBonus();
+  if(player.glow>0) player.glow-=1;
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
